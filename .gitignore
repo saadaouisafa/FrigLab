@@ -73,3 +73,21 @@ ingredients/ai/weights/best_backup_before_bbox_v1.pt
 *_all_classes.jpg
 *_comparison.jpg
 all_classes_results.csv
+# Résultats du banc d'essai de détection
+/bench_detector_results.json
+/bench_ensemble_results.json
+/bench_detail_results.json
+
+# Modèles YOLO téléchargés à la racine (jamais versionnés)
+/*.pt
+
+# Poids des modèles IA (300 Mo : au-delà de la limite GitHub)
+/weights/
+
+# Captures d'écran de recette (documentation locale)
+/frontend/screenshots/
+/dashboard-design.png
+/images-planche.png
+/login-photo.png
+/ingredients-check.png
+/recipes-check.png

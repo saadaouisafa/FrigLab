@@ -1,0 +1,77 @@
+{
+  "model": "HistGradientBoostingRegressor",
+  "target": "relevance_score_0_100",
+  "samples": 20000,
+  "train_samples": 16000,
+  "test_samples": 4000,
+  "seed": 42,
+  "mae": 1.94,
+  "train_mae": 1.845,
+  "baseline_mae": 24.473,
+  "r2": 0.9928,
+  "trained_at": "2026-12-05T14:00:49.361780+00:00",
+  "feature_importance": [
+    {
+      "feature": "required_coverage",
+      "importance": 25.7176
+    },
+    {
+      "feature": "missing_ratio",
+      "importance": 2.672
+    },
+    {
+      "feature": "time_fit",
+      "importance": 1.6241
+    },
+    {
+      "feature": "calorie_fit",
+      "importance": 0.8659
+    },
+    {
+      "feature": "staple_ratio",
+      "importance": 0.7203
+    },
+    {
+      "feature": "optional_coverage",
+      "importance": 0.6187
+    },
+    {
+      "feature": "calories",
+      "importance": 0.4231
+    },
+    {
+      "feature": "disliked_ratio",
+      "importance": 0.3232
+    },
+    {
+      "feature": "carbs",
+      "importance": 0.1796
+    },
+    {
+      "feature": "protein",
+      "importance": 0.105
+    }
+  ],
+  "feature_names": [
+    "required_coverage",
+    "required_matched",
+    "required_missing",
+    "optional_coverage",
+    "staple_ratio",
+    "missing_ratio",
+    "disliked_ratio",
+    "ingredients_count",
+    "calories",
+    "protein",
+    "fat",
+    "carbs",
+    "fiber",
+    "salt",
+    "protein_per_100kcal",
+    "fiber_per_100kcal",
+    "calorie_fit",
+    "total_time",
+    "time_fit",
+    "diet_match"
+  ]
+}

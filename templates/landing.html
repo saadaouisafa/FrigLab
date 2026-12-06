@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FrigLab — API</title>
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: #f7f9f6; color: #26382c; padding: 32px 20px;
+      font-family: 'DM Sans', -apple-system, 'Segoe UI', Roboto, sans-serif;
+    }
+    .card {
+      background: #fff; border: 1px solid #e9efe8; border-radius: 16px;
+      box-shadow: 0 8px 30px rgba(39, 69, 45, .06); max-width: 640px; width: 100%;
+      padding: 36px 34px;
+    }
+    .brand { display: flex; align-items: center; gap: 13px; margin-bottom: 6px; }
+    .brand img { width: 40px; height: 40px; }
+    .brand h1 { font-size: 25px; margin: 0; letter-spacing: -.4px; }
+    .brand h1 span { color: #6d9272; }
+    .tag { color: #78937b; font-size: 10px; font-weight: 700; letter-spacing: 1.4px; margin: 0 0 22px 53px; }
+    p.lead { color: #879188; font-size: 13px; line-height: 1.65; margin: 0 0 22px; }
+    .status {
+      display: inline-flex; align-items: center; gap: 8px; background: #edf4eb;
+      border: 1px solid #e1ecdf; border-radius: 20px; color: #537b59;
+      font-size: 11px; font-weight: 600; padding: 7px 13px; margin-bottom: 24px;
+    }
+    .status i { width: 7px; height: 7px; border-radius: 50%; background: #6a936e; }
+    h2 { font-size: 11px; font-weight: 700; letter-spacing: 1.1px; color: #78937b; margin: 0 0 10px; text-transform: uppercase; }
+    ul { list-style: none; margin: 0 0 24px; padding: 0; }
+    li { border-bottom: 1px solid #f0f3ef; display: flex; gap: 12px; align-items: baseline; padding: 10px 0; font-size: 12px; }
+    li:last-child { border-bottom: 0; }
+    code { background: #f2f6f1; border-radius: 5px; color: #45684b; font-size: 11px; padding: 3px 7px; white-space: nowrap; }
+    li span { color: #8b968d; }
+    a.cta {
+      display: inline-flex; align-items: center; gap: 8px; background: #5e8664; border-radius: 9px;
+      color: #fff; font-size: 12px; font-weight: 600; padding: 12px 18px; text-decoration: none;
+      transition: background .2s;
+    }
+    a.cta:hover { background: #496f50; }
+    .hint { color: #9aa49b; font-size: 10px; margin: 14px 0 0; }
+    .hint code { background: transparent; color: #6d9272; padding: 0; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="brand">
+      <img src="/favicon.png" alt="FrigLab">
+      <h1>Frig<span>Lab</span></h1>
+    </div>
+    <p class="tag">API DJANGO &amp; DJANGO REST FRAMEWORK</p>
+
+    <div class="status"><i></i> Serveur actif — mode {% if debug %}développement{% else %}production{% endif %}</div>
+
+    <p class="lead">
+      Cette adresse expose uniquement l'API. L'interface React tourne sur le serveur Vite.
+      Ouvre {% if debug %}<a href="{{ frontend_url }}">{{ frontend_url }}</a>{% else %}l'application React{% endif %}
+      pour utiliser FrigLab.
+    </p>
+
+    <h2>Points d'entrée principaux</h2>
+    <ul>
+      <li><code>/api/accounts/login/</code><span>Connexion (JWT)</span></li>
+      <li><code>/api/accounts/register/</code><span>Création de compte</span></li>
+      <li><code>/api/ingredients/</code><span>Inventaire et détection YOLO</span></li>
+      <li><code>/api/recipes/suggestions/</code><span>Recommandations hybrides</span></li>
+      <li><code>/api/shopping-items/</code><span>Liste de courses</span></li>
+      <li><code>/admin/</code><span>Administration Django</span></li>
+    </ul>
+
+    <a class="cta" href="{{ frontend_url }}">Ouvrir l'application <span aria-hidden="true">→</span></a>
+    <p class="hint">Démarrage du frontend : <code>cd frontend &amp;&amp; npm run dev</code></p>
+  </main>
+</body>
+</html>
+

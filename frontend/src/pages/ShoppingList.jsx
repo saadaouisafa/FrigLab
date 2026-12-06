@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
+import FoodThumb from "../components/FoodThumb";
 import api from "../services/api";
 import "./ShoppingList.css";
 
@@ -251,7 +252,9 @@ function ShoppingList() {
   const currency = (value) =>
     new Intl.NumberFormat("fr-FR", {
       style: "currency",
-      currency: "TND"
+      currency: "TND",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
     }).format(value);
 
   return (
@@ -507,6 +510,8 @@ function ShoppingList() {
                             />
 
                             <span className="shopping-check-custom" />
+
+                            <FoodThumb name={item.name} />
 
                             <span className="shopping-product-name">
                               {item.name}

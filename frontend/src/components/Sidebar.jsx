@@ -1,7 +1,25 @@
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
-import React from "react";
-import { useLocation, Link, useNavigate } from "react-router-dom";
+import Brand from "./Brand";
+import {
+  IconBook,
+  IconCart,
+  IconDashboard,
+  IconLeaf,
+  IconLogOut,
+  IconNutrition,
+  IconUser,
+} from "./Icons";
 import "./Sidebar.css";
+
+const LINKS = [
+  { name: "Tableau de bord", Icon: IconDashboard, path: "/dashboard" },
+  { name: "Ingrédients", Icon: IconLeaf, path: "/ingredients" },
+  { name: "Recettes", Icon: IconBook, path: "/recipes" },
+  { name: "Nutrition", Icon: IconNutrition, path: "/nutrition" },
+  { name: "Liste de courses", Icon: IconCart, path: "/shopping-list" },
+  { name: "Profil", Icon: IconUser, path: "/profile" },
+];
 
 function Sidebar() {
   const location = useLocation();
@@ -13,46 +31,53 @@ function Sidebar() {
     localStorage.removeItem("user");
     localStorage.removeItem("isAuthenticated");
 
-    navigate("/login");
+    navigate("/login", { replace: true });
+
+    // L'état de connexion vit dans App : un rechargement garantit que les
+    // routes protégées repartent d'un état vierge.
     window.location.reload();
   };
 
-  const links = [
-    { name: "Dashboard", icon: "📊", path: "/dashboard" },
-    { name: "Ingredients", icon: "🥬", path: "/ingredients" },
-    { name: "Recipes", icon: "🍲", path: "/recipes" },
-    { name: "Shopping List", icon: "🛒", path: "/shopping-list" },
-    { name: "Profile", icon: "👤", path: "/profile" },
-  ];
-
   return (
     <aside className="sidebar">
-      <div className="sidebar-logo">
-        <span className="logo-icon">❄️</span>
-        <h2>FrigLab</h2>
-      </div>
+      <Link className="sidebar-logo" to="/dashboard" aria-label="FrigLab — accueil">
+        <Brand tone="dark" size={36} />
+      </Link>
 
-      <div className="sidebar-menu">
-        <p className="menu-title">MAIN MENU</p>
+      <nav className="sidebar-menu" aria-label="Navigation principale">
+        <p className="menu-title">Menu principal</p>
 
-        {links.map((link) => (
-          <Link
-            key={link.path}
-            to={link.path}
-            className={`sidebar-link ${
-              location.pathname === link.path ? "active" : ""
-            }`}
-          >
-            <span>{link.icon}</span>
-            {link.name}
-          </Link>
-        ))}
-      </div>
+        {LINKS.map(({ name, Icon, path }) => {
+          const isActive = location.pathname === path;
+
+          return (
+            <Link
+              key={path}
+              to={path}
+              className={`sidebar-link${isActive ? " active" : ""}`}
+              aria-label={name}
+              aria-current={isActive ? "page" : undefined}
+            >
+              <span className="sidebar-icon">
+                <Icon size={18} />
+              </span>
+              <span className="sidebar-label">{name}</span>
+            </Link>
+          );
+        })}
+      </nav>
 
       <div className="sidebar-bottom">
-        <button onClick={handleLogout} className="logout-link">
-          <span>↪</span>
-          Log out
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="logout-link"
+          aria-label="Déconnexion"
+        >
+          <span className="sidebar-icon">
+            <IconLogOut size={18} />
+          </span>
+          <span className="sidebar-label">Déconnexion</span>
         </button>
       </div>
     </aside>
@@ -60,4 +85,3 @@ function Sidebar() {
 }
 
 export default Sidebar;
-

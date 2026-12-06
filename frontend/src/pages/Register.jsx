@@ -1,298 +1,228 @@
-
 import { useState } from "react";
 import { Link } from "react-router-dom";
+
 import api from "../services/api";
-import "./Register.css";
+import AuthLayout from "../components/AuthLayout";
+import {
+  IconAlert,
+  IconArrowRight,
+  IconCheck,
+  IconEye,
+  IconEyeOff,
+  IconLock,
+  IconMail,
+  IconUser,
+} from "../components/Icons";
+
+const FEATURES = [
+  "Un réfrigérateur toujours organisé",
+  "Des recettes avec ce que vous avez déjà",
+  "Une cuisine plus simple au quotidien",
+];
+
+// Libellés français pour les erreurs renvoyées par l'API.
+const FIELD_LABELS = {
+  username: "Identifiant",
+  email: "Adresse e-mail",
+  password: "Mot de passe",
+};
+
+function formatApiError(data) {
+  if (!data) {
+    return "Impossible de créer le compte. Veuillez vérifier vos informations.";
+  }
+
+  if (typeof data === "string") {
+    return data;
+  }
+
+  if (Array.isArray(data)) {
+    return data.join(" | ");
+  }
+
+  const details = Object.entries(data)
+    .map(([key, value]) => {
+      const message = Array.isArray(value)
+        ? value.join(", ")
+        : typeof value === "object" && value !== null
+          ? JSON.stringify(value)
+          : String(value);
+
+      const label = FIELD_LABELS[key];
+      return label ? `${label} : ${message}` : message;
+    })
+    .filter(Boolean);
+
+  return details.length > 0
+    ? details.join(" · ")
+    : "Impossible de créer le compte. Veuillez vérifier vos informations.";
+}
 
 function Register() {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const handleRegister = async (e) => {
-    e.preventDefault();
+  const handleRegister = async (event) => {
+    event.preventDefault();
 
     setLoading(true);
     setError("");
     setSuccess("");
 
     try {
-      const response = await api.post("accounts/register/", {
+      await api.post("accounts/register/", {
         username: username.trim(),
         email: email.trim(),
         password,
       });
 
-      console.log("REGISTER SUCCESS:", response.data);
-
-      setSuccess("Your account has been created successfully!");
+      setSuccess(
+        "Votre compte a bien été créé. Vous pouvez maintenant vous connecter."
+      );
 
       setUsername("");
       setEmail("");
       setPassword("");
+    } catch (requestError) {
+      console.error(
+        "REGISTER ERROR:",
+        requestError.response?.data || requestError.message
+      );
 
-    } catch (error) {
-      console.error("REGISTER ERROR:", error);
-
-      const data = error.response?.data;
-
-      let message = "Registration failed. Please check your information.";
-
-      if (data) {
-        if (typeof data === "string") {
-          message = data;
-        } else if (Array.isArray(data)) {
-          message = data.join(" | ");
-        } else if (typeof data === "object") {
-          message = Object.entries(data)
-            .map(([key, value]) => {
-              const details = Array.isArray(value)
-                ? value.join(", ")
-                : typeof value === "object" && value !== null
-                  ? JSON.stringify(value)
-                  : String(value);
-
-              return `${key}: ${details}`;
-            })
-            .join(" | ");
-        }
-
-        console.log("Backend response:", data);
-
-      } else if (error.request) {
-        message = "Cannot connect to the server. Please check your backend.";
+      if (requestError.request && !requestError.response) {
+        setError(
+          "Connexion au serveur impossible. Vérifiez votre réseau puis réessayez."
+        );
+      } else {
+        setError(formatApiError(requestError.response?.data));
       }
-
-      setError(message);
-
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="register-page">
-
-      {/* LEFT SIDE */}
-      <div className="register-left">
-
-        <div className="register-brand">
-          <div className="register-logo">🥗</div>
-
-          <span>
-            Frig<span>Lab</span>
-          </span>
+    <AuthLayout
+      tag="Rejoignez FrigLab"
+      headline={
+        <>
+          Une façon plus simple
+          <br />
+          de <em>gérer votre cuisine.</em>
+        </>
+      }
+      description="Créez votre compte pour organiser vos ingrédients, trouver des recettes et cuisiner sans rien laisser perdre."
+      features={FEATURES}
+      eyebrow="Premiers pas"
+      title="Créer votre compte"
+      subtitle="Quelques secondes suffisent pour commencer."
+    >
+      <form className="auth-form" onSubmit={handleRegister}>
+        <div className="auth-field">
+          <label className="auth-label" htmlFor="register-username">
+            Identifiant
+          </label>
+          <div className="auth-control">
+            <IconUser size={17} />
+            <input
+              id="register-username"
+              name="username"
+              type="text"
+              placeholder="Choisissez un identifiant"
+              autoComplete="username"
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              required
+            />
+          </div>
         </div>
 
-        <div className="register-content">
-
-          <span className="register-tag">
-            JOIN THE FRIGLAB COMMUNITY
-          </span>
-
-          <h1>
-            A smarter way<br />
-            to <span>manage your kitchen.</span>
-          </h1>
-
-          <p>
-            Create your account and start organizing your ingredients,
-            discovering recipes and reducing food waste.
-          </p>
-
-          <div className="register-benefits">
-
-            <div className="register-benefit">
-              <span>✓</span>
-              Keep your refrigerator organized
-            </div>
-
-            <div className="register-benefit">
-              <span>✓</span>
-              Find recipes with available ingredients
-            </div>
-
-            <div className="register-benefit">
-              <span>✓</span>
-              Enjoy smarter everyday cooking
-            </div>
-
+        <div className="auth-field">
+          <label className="auth-label" htmlFor="register-email">
+            Adresse e-mail
+          </label>
+          <div className="auth-control">
+            <IconMail size={17} />
+            <input
+              id="register-email"
+              name="email"
+              type="email"
+              placeholder="vous@exemple.fr"
+              autoComplete="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+            />
           </div>
-
         </div>
 
-        <div className="register-bottom">
-          © 2026 FrigLab. All rights reserved.
-        </div>
-
-      </div>
-
-      {/* RIGHT SIDE */}
-      <div className="register-right">
-
-        <div className="register-form-container">
-
-          <div className="register-mobile-brand">
-            🥗 FrigLab
-          </div>
-
-          <div className="register-heading">
-
-            <span className="register-welcome">
-              GET STARTED
-            </span>
-
-            <h2>Create your account</h2>
-
-            <p>
-              Join FrigLab and make your kitchen smarter.
-            </p>
-
-          </div>
-
-          <form onSubmit={handleRegister}>
-
-            {/* USERNAME */}
-            <div className="register-input-group">
-
-              <label htmlFor="register-username">
-                Username
-              </label>
-
-              <div className="register-input-wrapper">
-
-                <span>♙</span>
-
-                <input
-                  id="register-username"
-                  name="username"
-                  type="text"
-                  placeholder="Choose a username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  autoComplete="username"
-                  required
-                />
-
-              </div>
-
-            </div>
-
-            {/* EMAIL */}
-            <div className="register-input-group">
-
-              <label htmlFor="register-email">
-                Email Address
-              </label>
-
-              <div className="register-input-wrapper">
-
-                <span>✉</span>
-
-                <input
-                  id="register-email"
-                  name="email"
-                  type="email"
-                  placeholder="Enter your email address"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  autoComplete="email"
-                  required
-                />
-
-              </div>
-
-            </div>
-
-            {/* PASSWORD */}
-            <div className="register-input-group">
-
-              <label htmlFor="register-password">
-                Password
-              </label>
-
-              <div className="register-input-wrapper">
-
-                <span>♙</span>
-
-                <input
-                  id="register-password"
-                  name="password"
-                  type="password"
-                  placeholder="Create a password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  autoComplete="new-password"
-                  required
-                  minLength={8}
-                />
-
-              </div>
-
-              <small className="password-hint">
-                Use at least 8 characters.
-              </small>
-
-            </div>
-
-            {/* ERROR MESSAGE */}
-            {error && (
-              <div className="register-error">
-                ⚠ {error}
-              </div>
-            )}
-
-            {/* SUCCESS MESSAGE */}
-            {success && (
-              <div className="register-success">
-                ✓ {success}
-              </div>
-            )}
-
-            {/* REGISTER BUTTON */}
+        <div className="auth-field">
+          <label className="auth-label" htmlFor="register-password">
+            Mot de passe
+          </label>
+          <div className="auth-control">
+            <IconLock size={17} />
+            <input
+              id="register-password"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              placeholder="Créez un mot de passe"
+              autoComplete="new-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+              minLength={8}
+              aria-describedby="register-password-hint"
+            />
             <button
-              type="submit"
-              className="register-submit"
-              disabled={loading}
+              type="button"
+              className="auth-toggle"
+              onClick={() => setShowPassword((visible) => !visible)}
+              aria-label={
+                showPassword
+                  ? "Masquer le mot de passe"
+                  : "Afficher le mot de passe"
+              }
+              aria-pressed={showPassword}
             >
-              {loading
-                ? "Creating account..."
-                : "Create Account"}
-
-              {!loading && <span>→</span>}
+              {showPassword ? <IconEyeOff size={17} /> : <IconEye size={17} />}
             </button>
-
-          </form>
-
-          {/* LOGIN LINK */}
-          <div className="register-login-link">
-            Already have an account?
-            <Link to="/login"> Sign in</Link>
           </div>
-
-          <div className="register-divider">
-            <span>YOUR SMART KITCHEN STARTS HERE</span>
-          </div>
-
-          <div className="register-security">
-            <span>🔒</span>
-            Your personal information is protected.
-          </div>
-
+          <p className="auth-hint" id="register-password-hint">
+            Au moins 8 caractères.
+          </p>
         </div>
 
-      </div>
+        {error && (
+          <p className="auth-alert auth-alert--error" role="alert">
+            <IconAlert size={16} />
+            <span>{error}</span>
+          </p>
+        )}
 
-    </div>
+        {success && (
+          <p className="auth-alert auth-alert--success" role="status">
+            <IconCheck size={16} />
+            <span>{success}</span>
+          </p>
+        )}
+
+        <button type="submit" className="auth-submit" disabled={loading}>
+          {loading ? "Création…" : "Créer mon compte"}
+          {!loading && <IconArrowRight size={17} />}
+        </button>
+      </form>
+
+      <p className="auth-switch">
+        Vous avez déjà un compte ? <Link to="/login">Se connecter</Link>
+      </p>
+    </AuthLayout>
   );
 }
 
 export default Register;
-
-
-
-
-

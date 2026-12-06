@@ -19,7 +19,7 @@
 }
 
 .profile-heading p {
-  color: #849087;
+  color: var(--muted);
   font-size: 14px;
   margin: 0;
 }
@@ -47,7 +47,7 @@
   position: relative;
 }
 
-.profile-avatar {
+.profile-avatar-large {
   width: 95px;
   height: 95px;
   flex-shrink: 0;
@@ -74,7 +74,7 @@
 
 .profile-user-info p {
   font-size: 13px;
-  color: #89948c;
+  color: var(--muted);
   margin: 0;
 }
 
@@ -96,7 +96,7 @@
   background: transparent;
   border: none;
   border-bottom: 3px solid transparent;
-  color: #89948c;
+  color: var(--muted);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -129,7 +129,7 @@
 }
 
 .profile-section-title p {
-  color: #929b94;
+  color: var(--muted);
   font-size: 13px;
   margin: 0;
 }
@@ -180,7 +180,7 @@
 
 .profile-field input:disabled {
   background: #f5f7f5;
-  color: #929b94;
+  color: var(--muted);
   cursor: not-allowed;
 }
 
@@ -201,7 +201,7 @@
   right: 12px;
   background: transparent;
   border: none;
-  color: #4c865b;
+  color: var(--muted);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -279,7 +279,7 @@
 }
 
 .danger-zone p {
-  color: #8f7777;
+  color: var(--muted);
   font-size: 12px;
   margin: 0;
   line-height: 1.6;
@@ -346,7 +346,7 @@
 }
 
 .delete-modal > p {
-  color: #849087;
+  color: var(--muted);
   font-size: 13px;
   line-height: 1.6;
   margin: 0 0 22px;
@@ -442,4 +442,44 @@
   .delete-modal {
     padding: 23px;
   }
+}
+
+/* ==========================================
+   PROFIL ALIMENTAIRE (US-06)
+   ========================================== */
+
+.profile-section-subtitle { margin: 22px 0 12px; }
+.profile-section-subtitle h4 { color: #26382c; font-size: 15px; margin: 0 0 4px; }
+.profile-section-subtitle p { color: var(--green-text); font-size: 12px; margin: 0; line-height: 1.6; }
+.profile-field select { background: #fff; border: 1px solid #dfe7dc; border-radius: 8px; color: #33453a; font-size: 13px; padding: 11px 12px; width: 100%; }
+.profile-field select:focus { border-color: #8faf8c; outline: none; }
+.field-hint { color: var(--green-text); display: block; font-size: 11px; line-height: 1.5; margin-top: 6px; }
+.profile-loading-inline { color: var(--green-text); font-size: 13px; padding: 24px 0; }
+.tags-grid { gap: 18px; }
+.tag-input-wrapper { display: flex; gap: 8px; }
+.tag-input-wrapper input { flex: 1; }
+.tag-input-wrapper button { background: #eef3ec; border: 1px solid #dfe7dc; border-radius: 8px; color: #4f7254; cursor: pointer; font-size: 12px; font-weight: 600; padding: 0 14px; white-space: nowrap; }
+.tag-input-wrapper button:hover { background: #e3ece0; }
+.tag-list { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
+.tag-chip { align-items: center; background: #eaf2e8; border-radius: 20px; color: #4c6f51; display: inline-flex; font-size: 12px; gap: 6px; padding: 5px 9px; }
+.tag-chip button { background: none; border: 0; color: var(--green-text); cursor: pointer; font-size: 14px; line-height: 1; padding: 0; }
+.tag-chip button:hover { color: #b4564f; }
+.nutrition-targets-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+@media (max-width: 900px) {
+  .nutrition-targets-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Besoins nutritionnels calculés automatiquement */
+.nutrition-summary { background: #f7faf6; border: 1px solid #e7eee4; border-radius: 12px; display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 6px; padding: 16px; }
+.nutrition-summary-item { background: #fff; border: 1px solid #eef3ec; border-radius: 8px; display: flex; flex-direction: column; gap: 6px; padding: 11px 12px; }
+.nutrition-summary-item span { color: var(--green-text); font-size: 11px; }
+.nutrition-summary-item strong { color: #3b5b42; font: 600 17px 'Outfit', sans-serif; }
+.nutrition-summary-item strong small { color: var(--green-text); font: 400 12px 'DM Sans', sans-serif; }
+.nutrition-summary-item.highlighted { background: #edf5ea; border-color: #d8e8d3; }
+.nutrition-summary-item.highlighted strong { color: #477a4e; }
+.nutrition-summary-empty { background: #f7faf6; border: 1px dashed #dde8d9; border-radius: 12px; color: var(--green-text); font-size: 12px; padding: 16px; }
+
+@media (max-width: 900px) {
+  .nutrition-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

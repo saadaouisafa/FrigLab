@@ -2,20 +2,26 @@
 from django.contrib import admin
 from django.urls import path, include
 
-from rest_framework_simplejwt.views import (
-    TokenObtainPairView,
-    TokenRefreshView,
-)
+from rest_framework_simplejwt.views import TokenRefreshView
 
 from accounts.views import (
+    LoginView,
     RegisterView,
     ProfileView,
     ChangePasswordView,
-    DeleteAccountView
+    DeleteAccountView,
+    FoodProfileView
 )
+
+from config.views import favicon, favicon_png, landing
 
 
 urlpatterns = [
+    # PAGE D'ACCUEIL DU BACKEND + FAVICON
+    path('', landing, name='landing'),
+    path('favicon.ico', favicon, name='favicon'),
+    path('favicon.png', favicon_png, name='favicon-png'),
+
     path('admin/', admin.site.urls),
 
     # ACCOUNTS
@@ -27,7 +33,7 @@ urlpatterns = [
 
     path(
         'api/accounts/login/',
-        TokenObtainPairView.as_view(),
+        LoginView.as_view(),
         name='token_obtain_pair'
     ),
 
@@ -42,6 +48,13 @@ urlpatterns = [
         'api/accounts/profile/',
         ProfileView.as_view(),
         name='profile'
+    ),
+
+    # FOOD PROFILE (préférences et restrictions alimentaires)
+    path(
+        'api/accounts/food-profile/',
+        FoodProfileView.as_view(),
+        name='food-profile'
     ),
 
     # CHANGE PASSWORD
@@ -68,6 +81,11 @@ urlpatterns = [
     path(
         'api/recipes/',
         include('recipes.urls')
+    ),
+
+    # NUTRITION (suivi nutritionnel quotidien)
+    path("api/nutrition/",
+        include('nutrition.urls')
     ),
 
     # SHOPPING LIST

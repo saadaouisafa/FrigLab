@@ -14,6 +14,7 @@ import ShoppingList from "./pages/ShoppingList";
 import Profile from "./pages/Profile";
 import Dashboard from "./pages/Dashboard";
 import Recipes from "./pages/Recipes";
+import Nutrition from "./pages/Nutrition";
 
 function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(
@@ -85,6 +86,16 @@ function App() {
           element={
             isLoggedIn
               ? <Recipes />
+              : <Navigate to="/login" replace />
+          }
+        />
+
+        {/* NUTRITION */}
+        <Route
+          path="/nutrition"
+          element={
+            isLoggedIn
+              ? <Nutrition />
               : <Navigate to="/login" replace />
           }
         />

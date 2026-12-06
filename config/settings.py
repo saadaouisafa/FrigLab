@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     "accounts",
     "ingredients",
     "recipes",
+    "nutrition",
     "shopping",
 ]
 
@@ -83,7 +84,7 @@ ROOT_URLCONF = "config.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        "DIRS": [BASE_DIR / "templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -103,16 +104,28 @@ WSGI_APPLICATION = "config.wsgi.application"
 # DATABASE - POSTGRESQL
 # ==================================================
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": os.getenv("DB_NAME"),
-        "USER": os.getenv("DB_USER"),
-        "PASSWORD": os.getenv("DB_PASSWORD"),
-        "HOST": os.getenv("DB_HOST"),
-        "PORT": os.getenv("DB_PORT"),
+# DB_ENGINE=sqlite permet de démarrer le projet sans PostgreSQL.
+# Par défaut (ou DB_ENGINE=postgresql), la base PostgreSQL du .env est utilisée.
+DB_ENGINE = os.getenv("DB_ENGINE", "postgresql").strip().lower()
+
+if DB_ENGINE == "sqlite":
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
     }
-}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": os.getenv("DB_NAME"),
+            "USER": os.getenv("DB_USER"),
+            "PASSWORD": os.getenv("DB_PASSWORD"),
+            "HOST": os.getenv("DB_HOST"),
+            "PORT": os.getenv("DB_PORT"),
+        }
+    }
 
 
 # ==================================================
@@ -187,6 +200,11 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 
+STATICFILES_DIRS = [BASE_DIR / "static"]
+
+# Dossier alimente par `python manage.py collectstatic` (production)
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
 
 # ==================================================
 # DEFAULT PRIMARY KEY
@@ -212,5 +230,28 @@ CORS_ALLOWED_ORIGINS = [
     "http://localhost:5174",
     "http://127.0.0.1:5174",
 ]
+
+# URL de l'application React (utilisee par la page d'accueil du backend)
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
+
+
+# ==================================================
+# DETECTION DES INGREDIENTS
+# ==================================================
+# Moteur par defaut : "local" (modele YOLO entraine, hors ligne).
+# Alternatives : "gemini", "groq", "openrouter" (services de vision par API).
+DETECTION_ENGINE = os.getenv("DETECTION_ENGINE", "local").strip().lower()
+
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+GEMINI_VISION_MODEL = os.getenv("GEMINI_VISION_MODEL", "gemini-flash-latest")
+
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
+GROQ_VISION_MODEL = os.getenv(
+    "GROQ_VISION_MODEL",
+    "meta-llama/llama-4-scout-17b-16e-instruct",
+)
+
+OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "")
+OPENROUTER_VISION_MODEL = os.getenv("OPENROUTER_VISION_MODEL", "")
 
 

@@ -2,9 +2,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../services/api";
+import { getFoodPhoto } from "../utils/foodPhotos";
+import { IconAlert, IconClock, IconLeaf } from "../components/Icons";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
 import "./Ingredients.css";
+
+// En dessous de ce score, la détection est signalée « à vérifier ».
+const UNSURE_CONFIDENCE = 50;
 
 const CATEGORY_LABELS = {
   fruits: "Fruits",
@@ -27,6 +32,58 @@ const ACTION_LABELS = {
   updated: "Ingrédient modifié",
   deleted: "Ingrédient supprimé",
 };
+
+// Unités : abréviation affichée et accord singulier / pluriel.
+// Les unités absentes de cette table sont affichées telles quelles.
+const UNIT_LABELS = {
+  pieces: ["pièce", "pièces"],
+  piece: ["pièce", "pièces"],
+  unite: ["unité", "unités"],
+  unite_s: ["unité", "unités"],
+  gramme: ["g", "g"],
+  grammes: ["g", "g"],
+  g: ["g", "g"],
+  kg: ["kg", "kg"],
+  kilogramme: ["kg", "kg"],
+  mg: ["mg", "mg"],
+  ml: ["ml", "ml"],
+  millilitre: ["ml", "ml"],
+  litre: ["L", "L"],
+  litres: ["L", "L"],
+  l: ["L", "L"],
+  cl: ["cl", "cl"],
+  boite: ["boîte", "boîtes"],
+  boites: ["boîte", "boîtes"],
+  botte: ["botte", "bottes"],
+  botte_s: ["botte", "bottes"],
+  paquet: ["paquet", "paquets"],
+  paquets: ["paquet", "paquets"],
+  sachet: ["sachet", "sachets"],
+  sachets: ["sachet", "sachets"],
+  tranche: ["tranche", "tranches"],
+  tranches: ["tranche", "tranches"],
+  cuillere: ["c. à s.", "c. à s."],
+  cuillere_s: ["c. à s.", "c. à s."],
+  verre: ["verre", "verres"],
+  verres: ["verre", "verres"],
+  bouquet: ["bouquet", "bouquets"],
+  pincee: ["pincée", "pincées"],
+};
+
+function formatUnit(unit, quantity) {
+  if (!unit) return "—";
+
+  const key = String(unit).trim().toLowerCase();
+  const labels = UNIT_LABELS[key];
+
+  if (!labels) return unit;
+
+  const [one, many] = labels;
+  if (one === many) return one;
+
+  const value = Number(quantity);
+  return Number.isFinite(value) && Math.abs(value) <= 1 ? one : many;
+}
 
 function getIngredientEmoji(name = "") {
   const value = name.toLowerCase();
@@ -57,6 +114,21 @@ function getIngredientEmoji(name = "") {
   );
 
   return match ? emojis[match] : "🥗";
+}
+
+/** Miniature d'un aliment : photo quand elle existe, emoji sinon. */
+function IngredientThumb({ name, className = "table-food-icon" }) {
+  const photo = getFoodPhoto(name);
+
+  return (
+    <span className={className}>
+      {photo ? (
+        <img className="table-food-img" src={photo} alt="" loading="lazy" />
+      ) : (
+        getIngredientEmoji(name)
+      )}
+    </span>
+  );
 }
 
 function getExpiryDate(item) {
@@ -150,6 +222,11 @@ function Ingredients() {
 
   // Détection IA
   const [detectedIngredients, setDetectedIngredients] = useState([]);
+  const [engines, setEngines] = useState([]);
+  const [engine, setEngine] = useState("");
+  const [engineUsed, setEngineUsed] = useState("");
+  const [detailMode, setDetailMode] = useState(true);
+  const [detailUsed, setDetailUsed] = useState(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
@@ -250,6 +327,36 @@ function Ingredients() {
     getIngredients();
     getHistory();
   }, [getIngredients, getHistory]);
+
+  // Moteurs de détection disponibles : le sélecteur n'apparaît que s'il y a
+  // une alternative configurée au modèle local.
+  useEffect(() => {
+    let active = true;
+
+    api
+      .get("ingredients/engines/")
+      .then((response) => {
+        if (!active) return;
+
+        const available = (response.data?.engines || []).filter(
+          (item) => item.available
+        );
+
+        setEngines(available);
+        setEngine(
+          available.some((item) => item.name === response.data?.default)
+            ? response.data.default
+            : available[0]?.name || "local"
+        );
+      })
+      .catch(() => {
+        /* silencieux : le moteur par défaut du serveur s'applique */
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Réinitialisation du formulaire
   const resetForm = () => {
@@ -477,8 +584,13 @@ function Ingredients() {
     setMessage("");
 
     try {
+      const search = new URLSearchParams();
+
+      if (engine) search.set("engine", engine);
+      search.set("detail", detailMode ? "1" : "0");
+
       const response = await api.post(
-        "ingredients/detect/",
+        `ingredients/detect/?${search.toString()}`,
         formData,
         {
           ...config,
@@ -491,14 +603,48 @@ function Ingredients() {
 
       const detections = response.data?.detections || [];
 
-      const formattedDetections = detections.map((item, index) => ({
-        localId: `${Date.now()}-${index}`,
-        name: item.name || "",
-        category: getIngredientCategory(item.name),
-        quantity: 1,
-        unit: "pieces",
-        confidence_score: item.confidence_score ?? null,
-      }));
+      setEngineUsed(
+        response.data?.engine_label || response.data?.engine || ""
+      );
+      setDetailUsed(response.data?.detail ?? null);
+
+      // Un aliment photographié plusieurs fois donne plusieurs boîtes : on
+      // regroupe par nom pour obtenir « 6 pommes » au lieu de six lignes.
+      const grouped = new Map();
+
+      detections.forEach((item) => {
+        const name = (item.name || "").trim();
+
+        if (!name) return;
+
+        const score = item.confidence_score ?? null;
+        const existing = grouped.get(name);
+
+        if (existing) {
+          existing.quantity += 1;
+
+          if (
+            score !== null &&
+            (existing.confidence_score === null ||
+              score > existing.confidence_score)
+          ) {
+            existing.confidence_score = score;
+          }
+
+          return;
+        }
+
+        grouped.set(name, {
+          localId: `${Date.now()}-${grouped.size}`,
+          name,
+          category: getIngredientCategory(name),
+          quantity: 1,
+          unit: "pieces",
+          confidence_score: score,
+        });
+      });
+
+      const formattedDetections = [...grouped.values()];
 
       setDetectedIngredients(formattedDetections);
 
@@ -509,7 +655,7 @@ function Ingredients() {
         );
       } else {
         showNotice(
-          `${formattedDetections.length} ingrédient(s) détecté(s). Vérifiez les résultats avant de les enregistrer.`
+          `${formattedDetections.length} aliment(s) différent(s) détecté(s) sur ${detections.length} boîtes. Vérifiez les résultats avant de les enregistrer.`
         );
       }
     } catch (error) {
@@ -571,8 +717,9 @@ function Ingredients() {
     ]);
   };
 
-  // Confirmer et sauvegarder les ingrédients détectés
-  const handleConfirmDetections = async () => {
+  // Confirmer et sauvegarder les ingrédients détectés.
+  // `redirectToRecipes` enchaîne directement sur les suggestions de recettes.
+  const handleConfirmDetections = async (redirectToRecipes = false) => {
     if (detectedIngredients.length === 0) {
       showNotice("Aucun ingrédient à enregistrer.", "error");
       return;
@@ -620,7 +767,17 @@ function Ingredients() {
         getHistory(),
       ]);
 
+      const savedCount = detectedIngredients.length;
+
       setDetectedIngredients([]);
+
+      // Enchaînement direct vers les recettes (bouton « Voir les recettes »)
+      if (redirectToRecipes) {
+        navigate("/recipes", {
+          state: { fromDetection: savedCount },
+        });
+        return;
+      }
 
       showNotice(
         response.data?.message ||
@@ -807,10 +964,30 @@ function Ingredients() {
             <div className="welcome-art" aria-hidden="true">
               <div className="art-orbit orbit-one" />
               <div className="art-orbit orbit-two" />
-              <div className="art-main-icon">🥑</div>
-              <span className="art-food art-food-one">🥕</span>
-              <span className="art-food art-food-two">🍅</span>
-              <span className="art-food art-food-three">🥬</span>
+              <img
+                className="art-main-icon"
+                src="/images/auth-fridge.jpg"
+                alt=""
+                loading="lazy"
+              />
+              <img
+                className="art-food art-food-one"
+                src="/images/thumb-carrot.jpg"
+                alt=""
+                loading="lazy"
+              />
+              <img
+                className="art-food art-food-two"
+                src="/images/thumb-tomato.jpg"
+                alt=""
+                loading="lazy"
+              />
+              <img
+                className="art-food art-food-three"
+                src="/images/thumb-lettuce.jpg"
+                alt=""
+                loading="lazy"
+              />
             </div>
 
             <span className="welcome-watermark">FRIGLAB</span>
@@ -819,7 +996,9 @@ function Ingredients() {
           {/* Statistiques */}
           <section className="ingredients-stats" aria-label="Statistiques">
             <article className="stat-card">
-              <div className="stat-icon stat-icon-green">▤</div>
+              <div className="stat-icon stat-icon-green">
+                <IconLeaf size={21} />
+              </div>
               <div className="stat-copy">
                 <span className="stat-label">Total des ingrédients</span>
                 <strong>{ingredients.length}</strong>
@@ -829,7 +1008,9 @@ function Ingredients() {
             </article>
 
             <article className="stat-card">
-              <div className="stat-icon stat-icon-amber">◷</div>
+              <div className="stat-icon stat-icon-amber">
+                <IconClock size={21} />
+              </div>
               <div className="stat-copy">
                 <span className="stat-label">Bientôt périmés</span>
                 <strong>{expiryAvailable ? nearExpiryCount : "—"}</strong>
@@ -843,7 +1024,9 @@ function Ingredients() {
             </article>
 
             <article className="stat-card">
-              <div className="stat-icon stat-icon-blue">✦</div>
+              <div className="stat-icon stat-icon-blue">
+                <IconAlert size={21} />
+              </div>
               <div className="stat-copy">
                 <span className="stat-label">Produits périmés</span>
                 <strong>{expiredCount}</strong>
@@ -911,6 +1094,40 @@ function Ingredients() {
                   </button>
                 )}
               </div>
+
+              {engines.length > 1 && (
+                <label className="scanner-engine">
+                  <span>Moteur d'analyse</span>
+                  <select
+                    value={engine}
+                    onChange={(event) => setEngine(event.target.value)}
+                    disabled={analyzing || confirming}
+                  >
+                    {engines.map((item) => (
+                      <option key={item.name} value={item.name}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+
+              <label className="scanner-detail">
+                <input
+                  type="checkbox"
+                  checked={detailMode}
+                  onChange={(event) => setDetailMode(event.target.checked)}
+                  disabled={analyzing || confirming}
+                />
+
+                <span>
+                  <strong>Analyse détaillée</strong>
+                  <small>
+                    Découpe la photo pour repérer les petits produits.
+                    Recommandée pour un réfrigérateur complet.
+                  </small>
+                </span>
+              </label>
 
               <small className="scanner-hint">
                 Formats image acceptés · JPG, PNG, WEBP
@@ -1001,6 +1218,13 @@ function Ingredients() {
                     Vérifiez et corrigez les résultats avant de les
                     enregistrer dans votre inventaire.
                   </p>
+
+                  {engineUsed && (
+                    <span className="ai-engine-badge">
+                      Moteur : {engineUsed}
+                      {detailUsed ? " · analyse détaillée" : ""}
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -1010,9 +1234,7 @@ function Ingredients() {
                     className="ai-detection-item"
                     key={item.localId}
                   >
-                    <span className="table-food-icon">
-                      {getIngredientEmoji(item.name)}
-                    </span>
+                    <IngredientThumb name={item.name} />
 
                     <div className="ai-detection-fields">
                       <div className="ingredient-field">
@@ -1092,13 +1314,25 @@ function Ingredients() {
                       </div>
                     </div>
 
-                    <div className="ai-confidence">
+                    <div
+                      className={`ai-confidence ${
+                        item.confidence_score !== null &&
+                        item.confidence_score < UNSURE_CONFIDENCE
+                          ? "is-unsure"
+                          : ""
+                      }`}
+                    >
                       <span>Confiance IA</span>
                       <strong>
                         {item.confidence_score !== null
                           ? `${item.confidence_score}%`
                           : "Ajout manuel"}
                       </strong>
+
+                      {item.confidence_score !== null &&
+                        item.confidence_score < UNSURE_CONFIDENCE && (
+                          <small>À vérifier</small>
+                        )}
                     </div>
 
                     <button
@@ -1127,12 +1361,29 @@ function Ingredients() {
                 <button
                   type="button"
                   className="save-ingredient-button"
-                  onClick={handleConfirmDetections}
+                  onClick={() => handleConfirmDetections()}
                   disabled={confirming || detectedIngredients.length === 0}
                 >
                   {confirming
                     ? "Enregistrement..."
                     : "Confirmer et ajouter à mon inventaire"}
+                </button>
+
+                <button
+                  type="button"
+                  className="ai-recipes-button"
+                  onClick={() => handleConfirmDetections(true)}
+                  disabled={confirming || detectedIngredients.length === 0}
+                  title="Enregistre les ingrédients et ouvre directement les recettes suggérées"
+                >
+                  {confirming ? (
+                    "Enregistrement..."
+                  ) : (
+                    <>
+                      Voir les recettes
+                      <span aria-hidden="true">→</span>
+                    </>
+                  )}
                 </button>
               </div>
             </section>
@@ -1480,9 +1731,7 @@ function Ingredients() {
                         <tr key={ingredient.id}>
                           <td>
                             <div className="table-ingredient">
-                              <span className="table-food-icon">
-                                {getIngredientEmoji(ingredient.name)}
-                              </span>
+                              <IngredientThumb name={ingredient.name} />
                               <span className="table-product-name">
                                 {ingredient.name}
                               </span>
@@ -1498,7 +1747,7 @@ function Ingredients() {
                           <td>
                             <div className="table-quantity">
                               <strong>{ingredient.quantity}</strong>
-                              <span>{ingredient.unit || "—"}</span>
+                              <span>{formatUnit(ingredient.unit, ingredient.quantity)}</span>
                             </div>
                           </td>
 
@@ -1605,9 +1854,10 @@ function Ingredients() {
                     className="history-item"
                     key={item.id}
                   >
-                    <span className="history-icon">
-                      {getIngredientEmoji(item.ingredient_name)}
-                    </span>
+                    <IngredientThumb
+                      name={item.ingredient_name}
+                      className="history-icon"
+                    />
 
                     <div>
                       <strong>{item.ingredient_name}</strong>

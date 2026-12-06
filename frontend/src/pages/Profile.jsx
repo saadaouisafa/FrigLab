@@ -7,6 +7,125 @@ import Sidebar from "../components/Sidebar";
 import api from "../services/api";
 import "./Profile.css";
 
+const DIET_OPTIONS = [
+  { value: "omnivore", label: "Omnivore" },
+  { value: "vegetarian", label: "Végétarien" },
+  { value: "vegan", label: "Végan" },
+  { value: "pescatarian", label: "Pescétarien" },
+  { value: "halal", label: "Halal" },
+  { value: "gluten_free", label: "Sans gluten" },
+  { value: "lactose_free", label: "Sans lactose" },
+];
+
+const SEX_OPTIONS = [
+  { value: "male", label: "Homme" },
+  { value: "female", label: "Femme" },
+];
+
+const ACTIVITY_OPTIONS = [
+  { value: "sedentary", label: "Sédentaire (peu ou pas de sport)" },
+  { value: "light", label: "Légère (1-2 séances / semaine)" },
+  { value: "moderate", label: "Modérée (3-4 séances / semaine)" },
+  { value: "active", label: "Intense (5-6 séances / semaine)" },
+  { value: "very_active", label: "Très intense (sport quotidien)" },
+];
+
+const GOAL_OPTIONS = [
+  { value: "lose", label: "Perdre du poids" },
+  { value: "maintain", label: "Maintenir mon poids" },
+  { value: "gain", label: "Prendre du poids" },
+];
+
+const EMPTY_FOOD_PROFILE = {
+  diet: "omnivore",
+  allergies: [],
+  restrictions: [],
+  disliked_ingredients: [],
+  max_prep_time: "",
+  default_servings: 2,
+  age: "",
+  sex: "male",
+  weight_kg: "",
+  height_cm: "",
+  activity_level: "moderate",
+  goal: "maintain",
+  bmr: null,
+  tdee: null,
+  daily_calorie_target: null,
+  daily_protein_target: null,
+  daily_carbs_target: null,
+  daily_fat_target: null,
+};
+
+// Champ libre transformé en liste (allergies, restrictions, aliments exclus).
+function TagInput({ id, label, values, onChange, placeholder, hint }) {
+  const [draft, setDraft] = useState("");
+
+  const addTag = () => {
+    const value = draft.trim();
+
+    if (!value) return;
+
+    const alreadyExists = values.some(
+      (item) => item.toLowerCase() === value.toLowerCase()
+    );
+
+    if (!alreadyExists) {
+      onChange([...values, value]);
+    }
+
+    setDraft("");
+  };
+
+  return (
+    <div className="profile-field tag-field">
+      <label htmlFor={id}>{label}</label>
+
+      <div className="tag-input-wrapper">
+        <input
+          id={id}
+          type="text"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === ",") {
+              event.preventDefault();
+              addTag();
+            }
+          }}
+          placeholder={placeholder}
+        />
+
+        <button type="button" onClick={addTag}>
+          Ajouter
+        </button>
+      </div>
+
+      {values.length > 0 && (
+        <div className="tag-list">
+          {values.map((value) => (
+            <span className="tag-chip" key={value}>
+              {value}
+
+              <button
+                type="button"
+                onClick={() =>
+                  onChange(values.filter((item) => item !== value))
+                }
+                aria-label={`Retirer ${value}`}
+              >
+                ×
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+
+      {hint && <small className="field-hint">{hint}</small>}
+    </div>
+  );
+}
+
 function Profile() {
   const navigate = useNavigate();
 
@@ -47,6 +166,13 @@ function Profile() {
   const [deletePassword, setDeletePassword] = useState("");
   const [deleteError, setDeleteError] = useState("");
 
+  // Profil alimentaire (US-06)
+  const [foodProfile, setFoodProfile] = useState(EMPTY_FOOD_PROFILE);
+  const [foodLoading, setFoodLoading] = useState(true);
+  const [savingFood, setSavingFood] = useState(false);
+  const [foodMessage, setFoodMessage] = useState("");
+  const [foodError, setFoodError] = useState("");
+
   useEffect(() => {
     const fetchProfile = async () => {
       try {
@@ -62,6 +188,96 @@ function Profile() {
 
     fetchProfile();
   }, []);
+
+  // Chargement du profil alimentaire
+  useEffect(() => {
+    const fetchFoodProfile = async () => {
+      try {
+        const response = await api.get("accounts/food-profile/");
+        const data = response.data || {};
+
+        setFoodProfile({
+          ...EMPTY_FOOD_PROFILE,
+          ...data,
+          allergies: data.allergies || [],
+          restrictions: data.restrictions || [],
+          disliked_ingredients: data.disliked_ingredients || [],
+          max_prep_time: data.max_prep_time ?? "",
+          age: data.age ?? "",
+          weight_kg: data.weight_kg ?? "",
+          height_cm: data.height_cm ?? "",
+        });
+      } catch (err) {
+        console.error("Food profile loading error:", err);
+        setFoodError("Impossible de charger votre profil alimentaire.");
+      } finally {
+        setFoodLoading(false);
+      }
+    };
+
+    fetchFoodProfile();
+  }, []);
+
+  const handleFoodChange = (event) => {
+    const { name, value } = event.target;
+
+    setFoodProfile((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleFoodListChange = (field, values) => {
+    setFoodProfile((prev) => ({ ...prev, [field]: values }));
+  };
+
+  const handleFoodSubmit = async (event) => {
+    event.preventDefault();
+
+    setSavingFood(true);
+    setFoodMessage("");
+    setFoodError("");
+
+    const asNumberOrNull = (value) =>
+      value === "" || value === null ? null : Number(value);
+
+    try {
+      const response = await api.patch("accounts/food-profile/", {
+        diet: foodProfile.diet,
+        allergies: foodProfile.allergies,
+        restrictions: foodProfile.restrictions,
+        disliked_ingredients: foodProfile.disliked_ingredients,
+        max_prep_time: asNumberOrNull(foodProfile.max_prep_time),
+        default_servings: Number(foodProfile.default_servings) || 2,
+        age: asNumberOrNull(foodProfile.age),
+        sex: foodProfile.sex,
+        weight_kg: asNumberOrNull(foodProfile.weight_kg),
+        height_cm: asNumberOrNull(foodProfile.height_cm),
+        activity_level: foodProfile.activity_level,
+        goal: foodProfile.goal,
+      });
+
+      setFoodProfile((prev) => ({
+        ...prev,
+        ...response.data,
+        max_prep_time: response.data.max_prep_time ?? "",
+        age: response.data.age ?? "",
+        weight_kg: response.data.weight_kg ?? "",
+        height_cm: response.data.height_cm ?? "",
+      }));
+
+      setFoodMessage(
+        "Votre profil alimentaire a été enregistré. Les suggestions de recettes sont désormais filtrées selon vos préférences."
+      );
+    } catch (err) {
+      console.error("Food profile update error:", err);
+      setFoodError(
+        getErrorMessage(
+          err,
+          "Impossible d'enregistrer votre profil alimentaire."
+        )
+      );
+    } finally {
+      setSavingFood(false);
+    }
+  };
 
   const getErrorMessage = (err, fallback) => {
     const data = err.response?.data;
@@ -100,7 +316,7 @@ function Profile() {
       });
 
       setProfile(response.data);
-      setMessage("Your profile has been updated successfully.");
+      setMessage("Votre profil a été mis à jour.");
 
       const storedUser = localStorage.getItem("user");
 
@@ -125,7 +341,7 @@ function Profile() {
       setError(
         getErrorMessage(
           err,
-          "An error occurred while updating your profile."
+          "Une erreur est survenue lors de la mise à jour de votre profil."
         )
       );
     } finally {
@@ -175,7 +391,7 @@ function Profile() {
       setPasswordError(
         getErrorMessage(
           err,
-          "An error occurred while changing your password."
+          "Une erreur est survenue lors du changement de mot de passe."
         )
       );
     } finally {
@@ -206,7 +422,7 @@ function Profile() {
       setDeleteError(
         getErrorMessage(
           err,
-          "Unable to delete your account."
+          "Impossible de supprimer votre compte."
         )
       );
     } finally {
@@ -242,8 +458,8 @@ function Profile() {
         <main className="main-content profile-content">
           <div className="profile-heading">
             <div>
-              <h1>Account Settings</h1>
-              <p>Manage your personal information and account security.</p>
+              <h1>Paramètres du compte</h1>
+              <p>Gérez vos informations personnelles et la sécurité de votre compte.</p>
             </div>
           </div>
 
@@ -255,7 +471,7 @@ function Profile() {
             <div className="profile-cover"></div>
 
             <div className="profile-avatar-section">
-              <div className="profile-avatar">{getInitials()}</div>
+              <div className="profile-avatar-large">{getInitials()}</div>
 
               <div className="profile-user-info">
                 <h2>
@@ -277,7 +493,19 @@ function Profile() {
                   setError("");
                 }}
               >
-                <span>👤</span> Personal Information
+                <span>👤</span> Informations personnelles
+              </button>
+
+              <button
+                type="button"
+                className={activeTab === "food" ? "active" : ""}
+                onClick={() => {
+                  setActiveTab("food");
+                  setFoodMessage("");
+                  setFoodError("");
+                }}
+              >
+                <span>🥗</span> Profil alimentaire
               </button>
 
               <button
@@ -289,7 +517,7 @@ function Profile() {
                   setPasswordError("");
                 }}
               >
-                <span>🔒</span> Change Password
+                <span>🔒</span> Mot de passe
               </button>
             </div>
 
@@ -299,8 +527,8 @@ function Profile() {
                 onSubmit={handleProfileSubmit}
               >
                 <div className="profile-section-title">
-                  <h3>Personal Information</h3>
-                  <p>Update your account details.</p>
+                  <h3>Informations personnelles</h3>
+                  <p>Mettez à jour les informations de votre compte.</p>
                 </div>
 
                 {message && (
@@ -319,7 +547,7 @@ function Profile() {
                       name="username"
                       value={profile.username}
                       onChange={handleProfileChange}
-                      placeholder="Enter your username"
+                      placeholder="Votre identifiant"
                       required
                     />
                   </div>
@@ -331,7 +559,7 @@ function Profile() {
                       name="email"
                       value={profile.email}
                       onChange={handleProfileChange}
-                      placeholder="Enter your email"
+                      placeholder="Votre adresse e-mail"
                       required
                     />
                   </div>
@@ -343,7 +571,7 @@ function Profile() {
                       name="first_name"
                       value={profile.first_name}
                       onChange={handleProfileChange}
-                      placeholder="Enter your first name"
+                      placeholder="Votre prénom"
                     />
                   </div>
 
@@ -354,25 +582,329 @@ function Profile() {
                       name="last_name"
                       value={profile.last_name}
                       onChange={handleProfileChange}
-                      placeholder="Enter your last name"
+                      placeholder="Votre nom"
                     />
                   </div>
                 </div>
 
                 <div className="profile-form-actions">
                   <button type="submit" disabled={saving}>
-                    {saving ? "Saving..." : "Save Changes"}
+                    {saving ? "Enregistrement..." : "Enregistrer"}
                   </button>
                 </div>
+              </form>
+            )}
+
+            {activeTab === "food" && (
+              <form className="profile-form" onSubmit={handleFoodSubmit}>
+                <div className="profile-section-title">
+                  <h3>Préférences et restrictions alimentaires</h3>
+                  <p>
+                    Ces informations filtrent et classent les recettes
+                    proposées par Frig'Lab.
+                  </p>
+                </div>
+
+                {foodMessage && (
+                  <div className="profile-success">{foodMessage}</div>
+                )}
+
+                {foodError && (
+                  <div className="profile-error">{foodError}</div>
+                )}
+
+                {foodLoading ? (
+                  <div className="profile-loading-inline">
+                    Chargement de votre profil alimentaire...
+                  </div>
+                ) : (
+                  <>
+                    <div className="profile-form-grid">
+                      <div className="profile-field">
+                        <label htmlFor="food-diet">
+                          Régime alimentaire
+                        </label>
+                        <select
+                          id="food-diet"
+                          name="diet"
+                          value={foodProfile.diet}
+                          onChange={handleFoodChange}
+                        >
+                          {DIET_OPTIONS.map((option) => (
+                            <option key={option.value} value={option.value}>
+                              {option.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="profile-field">
+                        <label htmlFor="food-prep-time">
+                          Temps de préparation maximum (minutes)
+                        </label>
+                        <input
+                          id="food-prep-time"
+                          type="number"
+                          min="5"
+                          max="300"
+                          name="max_prep_time"
+                          value={foodProfile.max_prep_time}
+                          onChange={handleFoodChange}
+                          placeholder="Ex. 30"
+                        />
+                        <small className="field-hint">
+                          Laisser vide pour ne pas limiter le temps.
+                        </small>
+                      </div>
+
+                      <div className="profile-field">
+                        <label htmlFor="food-servings">
+                          Portions par défaut
+                        </label>
+                        <input
+                          id="food-servings"
+                          type="number"
+                          min="1"
+                          max="12"
+                          name="default_servings"
+                          value={foodProfile.default_servings}
+                          onChange={handleFoodChange}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="profile-section-subtitle">
+                      <h4>Allergies et exclusions</h4>
+                      <p>
+                        Les recettes contenant un ingrédient allergène ou
+                        exclu sont automatiquement écartées des suggestions.
+                      </p>
+                    </div>
+
+                    <div className="profile-form-grid tags-grid">
+                      <TagInput
+                        id="food-allergies"
+                        label="Allergies"
+                        values={foodProfile.allergies}
+                        onChange={(values) =>
+                          handleFoodListChange("allergies", values)
+                        }
+                        placeholder="Ex. arachides"
+                        hint="Validez avec Entrée ou en cliquant sur Ajouter."
+                      />
+
+                      <TagInput
+                        id="food-restrictions"
+                        label="Restrictions / aliments à exclure"
+                        values={foodProfile.restrictions}
+                        onChange={(values) =>
+                          handleFoodListChange("restrictions", values)
+                        }
+                        placeholder="Ex. porc"
+                        hint="Exclusion stricte : la recette est retirée."
+                      />
+
+                      <TagInput
+                        id="food-disliked"
+                        label="Aliments non appréciés"
+                        values={foodProfile.disliked_ingredients}
+                        onChange={(values) =>
+                          handleFoodListChange(
+                            "disliked_ingredients",
+                            values
+                          )
+                        }
+                        placeholder="Ex. coriandre"
+                        hint="Pénalise le score de compatibilité, sans exclure la recette."
+                      />
+                    </div>
+
+                    <div className="profile-section-subtitle">
+                      <h4>Données morphologiques</h4>
+                      <p>
+                        Elles permettent d'estimer automatiquement vos
+                        besoins caloriques (équation de Mifflin-St Jeor).
+                      </p>
+                    </div>
+
+                    <div className="profile-form-grid">
+                      <div className="profile-field">
+                        <label htmlFor="food-age">Âge</label>
+                        <input
+                          id="food-age"
+                          type="number"
+                          min="10"
+                          max="100"
+                          name="age"
+                          value={foodProfile.age}
+                          onChange={handleFoodChange}
+                          placeholder="Ex. 22"
+                        />
+                      </div>
+
+                      <div className="profile-field">
+                        <label htmlFor="food-sex">Sexe</label>
+                        <select
+                          id="food-sex"
+                          name="sex"
+                          value={foodProfile.sex}
+                          onChange={handleFoodChange}
+                        >
+                          {SEX_OPTIONS.map((option) => (
+                            <option key={option.value} value={option.value}>
+                              {option.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="profile-field">
+                        <label htmlFor="food-weight">Poids (kg)</label>
+                        <input
+                          id="food-weight"
+                          type="number"
+                          min="30"
+                          max="300"
+                          step="0.1"
+                          name="weight_kg"
+                          value={foodProfile.weight_kg}
+                          onChange={handleFoodChange}
+                          placeholder="Ex. 70"
+                        />
+                      </div>
+
+                      <div className="profile-field">
+                        <label htmlFor="food-height">Taille (cm)</label>
+                        <input
+                          id="food-height"
+                          type="number"
+                          min="100"
+                          max="250"
+                          name="height_cm"
+                          value={foodProfile.height_cm}
+                          onChange={handleFoodChange}
+                          placeholder="Ex. 175"
+                        />
+                      </div>
+
+                      <div className="profile-field">
+                        <label htmlFor="food-activity">
+                          Niveau d'activité
+                        </label>
+                        <select
+                          id="food-activity"
+                          name="activity_level"
+                          value={foodProfile.activity_level}
+                          onChange={handleFoodChange}
+                        >
+                          {ACTIVITY_OPTIONS.map((option) => (
+                            <option key={option.value} value={option.value}>
+                              {option.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="profile-field">
+                        <label htmlFor="food-goal">Objectif</label>
+                        <select
+                          id="food-goal"
+                          name="goal"
+                          value={foodProfile.goal}
+                          onChange={handleFoodChange}
+                        >
+                          {GOAL_OPTIONS.map((option) => (
+                            <option key={option.value} value={option.value}>
+                              {option.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="profile-section-subtitle">
+                      <h4>Besoins nutritionnels estimés</h4>
+                      <p>
+                        Calculés automatiquement et utilisés pour évaluer
+                        l'adéquation énergétique des recettes.
+                      </p>
+                    </div>
+
+                    {foodProfile.daily_calorie_target ? (
+                      <div className="nutrition-summary">
+                        <div className="nutrition-summary-item">
+                          <span>Métabolisme de base</span>
+                          <strong>
+                            {Math.round(foodProfile.bmr || 0)}
+                            <small> kcal/j</small>
+                          </strong>
+                        </div>
+
+                        <div className="nutrition-summary-item">
+                          <span>Dépense totale</span>
+                          <strong>
+                            {Math.round(foodProfile.tdee || 0)}
+                            <small> kcal/j</small>
+                          </strong>
+                        </div>
+
+                        <div className="nutrition-summary-item highlighted">
+                          <span>Apport conseillé</span>
+                          <strong>
+                            {foodProfile.daily_calorie_target}
+                            <small> kcal/j</small>
+                          </strong>
+                        </div>
+
+                        <div className="nutrition-summary-item">
+                          <span>Protéines</span>
+                          <strong>
+                            {foodProfile.daily_protein_target}
+                            <small> g</small>
+                          </strong>
+                        </div>
+
+                        <div className="nutrition-summary-item">
+                          <span>Glucides</span>
+                          <strong>
+                            {foodProfile.daily_carbs_target}
+                            <small> g</small>
+                          </strong>
+                        </div>
+
+                        <div className="nutrition-summary-item">
+                          <span>Lipides</span>
+                          <strong>
+                            {foodProfile.daily_fat_target}
+                            <small> g</small>
+                          </strong>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="nutrition-summary-empty">
+                        Renseignez votre âge, votre sexe, votre poids et
+                        votre taille pour obtenir une estimation.
+                      </div>
+                    )}
+
+                    <div className="profile-form-actions">
+                      <button type="submit" disabled={savingFood}>
+                        {savingFood
+                          ? "Enregistrement..."
+                          : "Enregistrer mes préférences"}
+                      </button>
+                    </div>
+                  </>
+                )}
               </form>
             )}
 
             {activeTab === "security" && (
               <div className="profile-form">
                 <div className="profile-section-title">
-                  <h3>Change Password</h3>
+                  <h3>Changer le mot de passe</h3>
                   <p>
-                    Enter your current password and choose a new one.
+                    Saisissez votre mot de passe actuel puis choisissez-en un nouveau.
                   </p>
                 </div>
 
@@ -391,7 +923,7 @@ function Profile() {
                 <form onSubmit={handlePasswordSubmit}>
                   <div className="profile-password-fields">
                     <div className="profile-field">
-                      <label>Current Password</label>
+                      <label>Mot de passe actuel</label>
                       <div className="password-input-wrapper">
                         <input
                           type={
@@ -402,7 +934,7 @@ function Profile() {
                           name="current_password"
                           value={passwords.current_password}
                           onChange={handlePasswordChange}
-                          placeholder="Enter current password"
+                          placeholder="Mot de passe actuel"
                           autoComplete="current-password"
                           required
                         />
@@ -412,7 +944,7 @@ function Profile() {
                           onClick={() =>
                             togglePasswordVisibility("current_password")
                           }
-                          aria-label="Show or hide current password"
+                          aria-label="Afficher ou masquer le mot de passe actuel"
                         >
                           {showPasswords.current_password ? "Hide" : "Show"}
                         </button>
@@ -431,7 +963,7 @@ function Profile() {
                           name="new_password"
                           value={passwords.new_password}
                           onChange={handlePasswordChange}
-                          placeholder="Enter new password"
+                          placeholder="Nouveau mot de passe"
                           autoComplete="new-password"
                           required
                         />
@@ -441,7 +973,7 @@ function Profile() {
                           onClick={() =>
                             togglePasswordVisibility("new_password")
                           }
-                          aria-label="Show or hide new password"
+                          aria-label="Afficher ou masquer le nouveau mot de passe"
                         >
                           {showPasswords.new_password ? "Hide" : "Show"}
                         </button>
@@ -460,7 +992,7 @@ function Profile() {
                           name="confirm_new_password"
                           value={passwords.confirm_new_password}
                           onChange={handlePasswordChange}
-                          placeholder="Confirm new password"
+                          placeholder="Confirmer le mot de passe"
                           autoComplete="new-password"
                           required
                         />
@@ -470,7 +1002,7 @@ function Profile() {
                           onClick={() =>
                             togglePasswordVisibility("confirm_new_password")
                           }
-                          aria-label="Show or hide confirmation password"
+                          aria-label="Afficher ou masquer la confirmation"
                         >
                           {showPasswords.confirm_new_password ? "Hide" : "Show"}
                         </button>
@@ -482,7 +1014,7 @@ function Profile() {
                     <button type="submit" disabled={changingPassword}>
                       {changingPassword
                         ? "Updating..."
-                        : "Update Password"}
+                        : "Mettre à jour le mot de passe"}
                     </button>
                   </div>
                 </form>
@@ -491,8 +1023,7 @@ function Profile() {
                   <div>
                     <h3>Delete Account</h3>
                     <p>
-                      Permanently delete your account. This action cannot
-                      be undone.
+                      Supprimez définitivement votre compte. Cette action est irréversible.
                     </p>
                   </div>
 
@@ -505,7 +1036,7 @@ function Profile() {
                       setShowDeleteModal(true);
                     }}
                   >
-                    Delete My Account
+                    Supprimer mon compte
                   </button>
                 </div>
               </div>
@@ -522,8 +1053,7 @@ function Profile() {
             <h2>Delete your account?</h2>
 
             <p>
-              This action is permanent. Enter your current password to
-              confirm that you want to delete your account.
+              Cette action est définitive. Saisissez votre mot de passe actuel pour confirmer la suppression de votre compte.
             </p>
 
             {deleteError && (
@@ -532,7 +1062,7 @@ function Profile() {
 
             <form onSubmit={handleDeleteAccount}>
               <div className="profile-field">
-                <label>Current Password</label>
+                <label>Mot de passe actuel</label>
 
                 <div className="password-input-wrapper">
                   <input

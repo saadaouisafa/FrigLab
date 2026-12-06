@@ -1,0 +1,647 @@
+/* ========================================
+   FRIGLAB — SURCOUCHE VISUELLE
+   Harmonise Ingrédients et Profil avec le reste
+   du produit sans toucher à leur structure.
+======================================== */
+
+/* =========================================
+   INGRÉDIENTS
+========================================= */
+
+.ingredients-page {
+  background: var(--canvas);
+}
+
+.ingredients-content {
+  padding: 34px 38px 44px;
+}
+
+.ingredients-page-header {
+  margin-bottom: 24px;
+}
+
+.ingredients-breadcrumb {
+  margin-bottom: 10px;
+  color: var(--muted-soft);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+}
+
+.ingredients-breadcrumb span:first-child {
+  color: var(--green-700);
+}
+
+.ingredients-page-header h1 {
+  color: var(--green-950);
+  font-size: clamp(30px, 2.9vw, 40px);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+}
+
+.ingredients-page-header p {
+  max-width: 560px;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* Boutons principaux */
+
+.primary-header-button,
+.welcome-action,
+.scanner-analyze-button,
+.save-ingredient-button,
+.empty-action {
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: var(--r-pill);
+  background: var(--green-900);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+
+.primary-header-button:hover,
+.welcome-action:hover,
+.scanner-analyze-button:hover,
+.save-ingredient-button:hover,
+.empty-action:hover {
+  background: var(--green-950);
+  box-shadow: var(--shadow-md);
+}
+
+/* Bandeau d'accueil */
+
+.ingredients-welcome {
+  animation: fl-rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  min-height: 240px;
+  margin-bottom: 22px;
+  padding: 38px 44px;
+  border-radius: var(--r-xl);
+  background:
+    radial-gradient(80% 120% at 92% 10%, rgba(201, 242, 107, 0.2), transparent 58%),
+    linear-gradient(150deg, #123a2b 0%, #0b2a1f 62%, #08211a 100%);
+  box-shadow: var(--shadow-lg);
+}
+
+.welcome-eyebrow,
+.section-kicker {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.section-kicker {
+  color: var(--green-text);
+}
+
+.eyebrow-dot {
+  width: 7px;
+  height: 7px;
+  background: var(--lime);
+  box-shadow: 0 0 0 4px rgba(201, 242, 107, 0.18);
+}
+
+.welcome-copy h2 {
+  max-width: 540px;
+  margin: 18px 0 14px;
+  color: var(--white);
+  font-size: clamp(28px, 3vw, 38px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.welcome-copy h2 em {
+  color: var(--lime);
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+}
+
+.welcome-copy p {
+  max-width: 460px;
+  color: rgba(255, 255, 255, 0.68);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.welcome-action {
+  margin-top: 22px;
+  min-height: 42px;
+  background: var(--lime);
+  color: var(--green-950);
+}
+
+.welcome-action:hover {
+  background: #d7fb8a;
+  color: var(--green-950);
+}
+
+.welcome-action span {
+  font-size: 16px;
+}
+
+.art-main-icon {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: var(--r-xl);
+}
+
+.welcome-watermark {
+  color: rgba(255, 255, 255, 0.04);
+}
+
+/* Les visuels du bandeau sont des photos, plus des emojis */
+.welcome-art img {
+  object-fit: cover;
+  padding: 0;
+}
+
+.welcome-art .art-main-icon {
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-lg);
+}
+
+/* Statistiques */
+
+/* Bande de statistiques : une seule surface, séparateurs fins */
+.ingredients-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin-bottom: 22px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--white);
+  box-shadow: var(--shadow-sm);
+}
+
+.stat-card {
+  animation: fl-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  min-height: 0;
+  padding: 22px 24px;
+  border: 0;
+  border-right: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.stat-card:last-child {
+  border-right: 0;
+}
+
+.stat-card-index,
+.ingredients-stats .stat-icon {
+  display: none;
+}
+
+.stat-card:nth-child(2) { animation-delay: 0.06s; }
+.stat-card:nth-child(3) { animation-delay: 0.12s; }
+
+.stat-card:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+.stat-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: var(--r-md);
+  font-size: 21px;
+}
+
+.stat-label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.stat-copy strong {
+  color: var(--green-950);
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.stat-copy small {
+  font-size: 12px;
+}
+
+.stat-card-index {
+  color: var(--border-strong);
+}
+
+/* Panneaux génériques de la page */
+
+.inventory-panel,
+.history-panel,
+.ai-results-panel,
+.ingredient-form-card {
+  animation: fl-rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) 0.12s backwards;
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  background: var(--white);
+  box-shadow: var(--shadow-sm);
+}
+
+.inventory-heading h2,
+.actions-heading h2,
+.form-heading h2,
+.history-panel h2 {
+  color: var(--green-950);
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+/* Recherche et filtres */
+
+.inventory-search,
+.ingredients-form input,
+.ingredients-form select,
+.ingredient-field input,
+.ingredient-field select,
+.ai-detection-fields input,
+.ai-detection-fields select {
+  min-height: 46px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--white);
+  color: var(--text);
+  font-size: 13.5px;
+}
+
+.inventory-search:focus-within,
+.ingredients-form input:focus,
+.ingredients-form select:focus {
+  border-color: var(--green-600);
+}
+
+.clear-filters-button,
+.cancel-ingredient-button,
+.remove-photo-button,
+.edit-action,
+.delete-action {
+  border-radius: var(--r-pill);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* Tableau de l'inventaire */
+
+.ingredients-table-wrapper {
+  overflow: hidden;
+  border-radius: var(--r-lg);
+}
+
+.ingredients-table th {
+  padding: 13px 18px;
+  background: var(--canvas);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.ingredients-table td {
+  padding: 16px 18px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.ingredients-table tbody tr {
+  transition: background 0.16s ease;
+}
+
+.ingredients-table tbody tr:hover {
+  background: #fafcf7;
+}
+
+.table-product-name {
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.table-food-icon {
+  width: 38px;
+  height: 38px;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: var(--canvas);
+}
+
+.table-food-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.history-icon {
+  width: 34px;
+  height: 34px;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  background: var(--canvas);
+}
+
+.ingredient-category,
+.freshness-status,
+.expiry-status,
+.inventory-count {
+  border-radius: var(--r-pill);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ingredients-footer,
+.inventory-footer,
+.ingredients-table-meta {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* Scanner photo */
+
+.scanner-copy h2 {
+  color: var(--green-950);
+  font-size: 20px;
+}
+
+.scanner-upload-placeholder,
+.scanner-preview {
+  border-radius: var(--r-lg);
+}
+
+.scanner-steps {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+/* États vides */
+
+.ingredients-empty,
+.history-empty {
+  border-radius: var(--r-lg);
+  background: var(--canvas);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.ingredients-empty h3,
+.history-empty h3 {
+  color: var(--green-950);
+  font-family: var(--font-display);
+}
+
+/* Modale de formulaire */
+
+.ingredient-modal {
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-lg);
+}
+
+.ingredient-modal-backdrop {
+  background: rgba(8, 31, 23, 0.55);
+  backdrop-filter: blur(4px);
+}
+
+.form-heading h3 {
+  color: var(--green-950);
+}
+
+/* =========================================
+   PROFIL
+========================================= */
+
+.profile-content {
+  padding: 34px 38px 48px;
+  background: var(--canvas);
+  min-height: calc(100vh - 82px);
+}
+
+.profile-heading {
+  margin-bottom: 26px;
+}
+
+.profile-heading h1 {
+  color: var(--green-950);
+  font-size: clamp(30px, 2.9vw, 40px);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+}
+
+.profile-heading p {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.profile-card {
+  animation: fl-rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  max-width: 1080px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  background: var(--white);
+  box-shadow: var(--shadow-md);
+}
+
+.profile-cover {
+  height: 196px;
+  background-image:
+    linear-gradient(100deg, rgba(8, 31, 23, 0.88) 0%, rgba(8, 31, 23, 0.55) 55%, rgba(8, 31, 23, 0.28) 100%),
+    url("/images/banner-kitchen.jpg");
+  background-size: cover, cover;
+  background-position: center, center;
+}
+
+.profile-avatar-large {
+  width: 104px;
+  height: 104px;
+  border: 4px solid var(--white);
+  background: var(--green-950);
+  color: var(--lime);
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 700;
+  box-shadow: var(--shadow-sm);
+}
+
+.profile-user-info h2 {
+  color: var(--green-950);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.profile-user-info p {
+  font-size: 13px;
+}
+
+.profile-tabs {
+  gap: 26px;
+  padding: 22px 38px 0;
+  margin-top: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.profile-tabs button {
+  padding: 0 2px 15px;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.profile-tabs button:hover {
+  color: var(--green-900);
+}
+
+.profile-tabs button.active {
+  color: var(--green-900);
+  border-bottom-color: var(--lime-deep);
+}
+
+.profile-form {
+  padding: 32px 38px 40px;
+}
+
+.profile-section-title h3 {
+  color: var(--green-950);
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.profile-section-title p {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.profile-field label {
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.profile-field input {
+  height: 46px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  font-size: 14px;
+}
+
+.profile-field input:focus {
+  border-color: var(--green-600);
+  box-shadow: 0 0 0 3px rgba(46, 125, 82, 0.14);
+}
+
+.profile-field-hint,
+.field-hint {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.profile-form-actions button,
+.delete-account-button,
+.confirm-delete-button,
+.cancel-delete-button {
+  border-radius: var(--r-pill);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.profile-form-actions button {
+  min-height: 46px;
+  padding: 0 22px;
+  background: var(--green-900);
+}
+
+.profile-form-actions button:hover {
+  background: var(--green-950);
+}
+
+.profile-tabs button,
+.profile-form-actions button {
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+/* Blocs secondaires du profil */
+
+.nutrition-summary-item,
+.nutrition-summary-empty,
+.tag-chip,
+.tag-input-wrapper,
+.nutrition-targets-grid > * {
+  border-radius: var(--r-md);
+}
+
+.nutrition-summary-item {
+  border: 1px solid var(--border);
+  background: var(--white);
+}
+
+.tag-chip {
+  background: var(--green-50);
+  color: var(--green-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.danger-zone {
+  border: 1px solid #f4d8d4;
+  border-radius: var(--r-lg);
+  background: var(--red-light);
+}
+
+.delete-modal {
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-lg);
+}
+
+.profile-success {
+  border-radius: var(--r-md);
+  background: var(--green-50);
+  color: var(--green-text);
+  font-size: 12.5px;
+}
+
+.profile-error {
+  border-radius: var(--r-md);
+  background: var(--red-light);
+  color: var(--red-text);
+  font-size: 12.5px;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 1024px) {
+  .ingredients-content,
+  .profile-content {
+    padding: 26px 22px 40px;
+  }
+}
+
+@media (max-width: 760px) {
+  .ingredients-content,
+  .profile-content {
+    padding: 20px 15px 34px;
+  }
+
+  .ingredients-welcome {
+    padding: 28px 22px;
+  }
+
+  .welcome-art {
+    display: none;
+  }
+}

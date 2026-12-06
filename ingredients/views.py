@@ -3,6 +3,7 @@ import os
 import tempfile
 from datetime import date, timedelta
 
+from django.conf import settings
 from django.db import transaction
 
 from rest_framework import generics, status
@@ -11,17 +12,94 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.parsers import MultiPartParser, FormParser
 
+from .ai.providers import (
+    DetectionFailure,
+    ENGINE_LABELS,
+    ENGINE_NAMES,
+    ProviderUnavailable,
+    available_engines,
+)
 from .models import Ingredient, IngredientHistory
 from .serializers import (
     IngredientSerializer,
     IngredientHistorySerializer
 )
-from .ai.detector import detect_ingredients
 
 
 # ==========================================
 # AI INGREDIENT DETECTION
 # ==========================================
+
+def _bounded_float(value, minimum, maximum):
+    """Convertit une valeur optionnelle en float borné ; None si absente."""
+    if value in (None, ""):
+        return None
+
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+
+    return min(max(number, minimum), maximum)
+
+
+def _bounded_int(value, allowed):
+    """Convertit une valeur optionnelle en entier, restreinte à une liste."""
+    if value in (None, ""):
+        return None
+
+    try:
+        number = int(float(value))
+    except (TypeError, ValueError):
+        return None
+
+    return number if number in allowed else None
+
+
+def _requested_engine(request):
+    """Moteur de détection demandé, ou moteur par défaut de la configuration."""
+    raw = (
+        request.query_params.get("engine")
+        or request.data.get("engine")
+        or getattr(settings, "DETECTION_ENGINE", "local")
+        or "local"
+    )
+
+    return str(raw).strip().lower()
+
+
+def _requested_detail(request):
+    """
+    Analyse détaillée demandée ? `None` laisse le moteur décider selon la
+    taille de l'image (voir `detect_ingredients`).
+    """
+    raw = request.query_params.get("detail")
+
+    if raw is None:
+        raw = request.data.get("detail")
+
+    if raw in (None, ""):
+        return None
+
+    if isinstance(raw, bool):
+        return raw
+
+    return str(raw).strip().lower() in {"1", "true", "oui", "on", "yes"}
+
+
+class DetectionEnginesView(APIView):
+    """Liste des moteurs de détection et de leur disponibilité."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response(
+            {
+                "default": getattr(settings, "DETECTION_ENGINE", "local"),
+                "engines": available_engines(),
+            }
+        )
+
 
 class IngredientDetectionView(APIView):
     permission_classes = [IsAuthenticated]
@@ -39,6 +117,9 @@ class IngredientDetectionView(APIView):
         temp_path = None
 
         try:
+            # Import différé : l'application reste utilisable sans ultralytics.
+            from .ai.detector import detect_ingredients
+
             with tempfile.NamedTemporaryFile(
                 suffix=os.path.splitext(uploaded_image.name)[1] or ".jpg",
                 delete=False
@@ -48,15 +129,65 @@ class IngredientDetectionView(APIView):
                 for chunk in uploaded_image.chunks():
                     temp_file.write(chunk)
 
-            detections = detect_ingredients(temp_path)
+            # Réglages optionnels : ?conf=0.4&imgsz=640&engine=gemini
+            conf = _bounded_float(
+                request.query_params.get("conf") or request.data.get("conf"),
+                minimum=0.05,
+                maximum=0.95
+            )
+            imgsz = _bounded_int(
+                request.query_params.get("imgsz") or request.data.get("imgsz"),
+                allowed=(320, 480, 640, 800, 960, 1280)
+            )
+
+            engine = _requested_engine(request)
+
+            if engine not in ENGINE_NAMES:
+                return Response(
+                    {
+                        "error": (
+                            "Moteur de détection inconnu. Valeurs acceptées : "
+                            + ", ".join(ENGINE_NAMES)
+                        )
+                    },
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            detail = _requested_detail(request)
+
+            detections = detect_ingredients(
+                temp_path,
+                conf=conf,
+                imgsz=imgsz,
+                engine=engine,
+                detail=detail
+            )
 
             return Response(
                 {
                     "message": "Détection terminée avec succès.",
                     "count": len(detections),
+                    "distinct_count": len(
+                        {item["name"] for item in detections}
+                    ),
+                    "engine": engine,
+                    "engine_label": ENGINE_LABELS.get(engine, engine),
+                    "detail": detail,
+                    "settings": {
+                        "conf": conf,
+                        "imgsz": imgsz,
+                        "engine": engine,
+                        "detail": detail
+                    },
                     "detections": detections
                 },
                 status=status.HTTP_200_OK
+            )
+
+        except (ProviderUnavailable, DetectionFailure) as error:
+            return Response(
+                {"error": str(error), "engine": _requested_engine(request)},
+                status=status.HTTP_502_BAD_GATEWAY
             )
 
         except Exception as error:
@@ -107,7 +238,7 @@ class ConfirmIngredientDetectionsView(APIView):
                 ingredient_name=ingredient.name,
                 action="created",
                 description=(
-                    f"Added {ingredient.name} after AI detection"
+                    f"{ingredient.name} ajouté après détection par IA"
                 )
             )
 
@@ -145,7 +276,7 @@ class IngredientListCreateView(generics.ListCreateAPIView):
             ingredient=ingredient,
             ingredient_name=ingredient.name,
             action="created",
-            description=f"Added {ingredient.name}"
+            description=f"{ingredient.name} ajouté à l'inventaire"
         )
 
 
@@ -164,7 +295,7 @@ class IngredientDetailView(generics.RetrieveUpdateDestroyAPIView):
             ingredient=ingredient,
             ingredient_name=ingredient.name,
             action="updated",
-            description=f"Updated {ingredient.name}"
+            description=f"{ingredient.name} modifié"
         )
 
     def perform_destroy(self, instance):
@@ -172,7 +303,7 @@ class IngredientDetailView(generics.RetrieveUpdateDestroyAPIView):
             user=self.request.user,
             ingredient_name=instance.name,
             action="deleted",
-            description=f"Deleted {instance.name}"
+            description=f"{instance.name} supprimé de l'inventaire"
         )
 
         instance.delete()

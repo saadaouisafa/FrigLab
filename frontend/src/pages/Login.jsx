@@ -1,31 +1,54 @@
-
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+
 import api from "../services/api";
-import "./Login.css";
+import AuthLayout from "../components/AuthLayout";
+import {
+  IconAlert,
+  IconArrowRight,
+  IconEye,
+  IconEyeOff,
+  IconLock,
+  IconUser,
+} from "../components/Icons";
+
+const FEATURES = [
+  "Un inventaire toujours à jour",
+  "Des recettes adaptées à vos ingrédients",
+  "Moins de gaspillage, plus d'économies",
+];
 
 function Login({ onLogin }) {
   const navigate = useNavigate();
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const handleLogin = async (e) => {
-    e.preventDefault();
+  const handleLogin = async (event) => {
+    event.preventDefault();
     setLoading(true);
     setError("");
 
     try {
       const response = await api.post("accounts/login/", {
-        username,
+        username: username.trim(),
         password,
       });
 
       localStorage.setItem("access", response.data.access);
       localStorage.setItem("refresh", response.data.refresh);
-      localStorage.setItem("user", JSON.stringify(response.data.user));
+
+      // Ne jamais stocker la chaîne "undefined" : la barre de navigation
+      // l'afficherait telle quelle au lieu du nom de l'utilisateur.
+      if (response.data.user) {
+        localStorage.setItem("user", JSON.stringify(response.data.user));
+      } else {
+        localStorage.removeItem("user");
+      }
+
       localStorage.setItem("isAuthenticated", "true");
 
       if (onLogin) {
@@ -33,14 +56,16 @@ function Login({ onLogin }) {
       }
 
       navigate("/ingredients", { replace: true });
-
-    } catch (error) {
-      console.log(error);
+    } catch (requestError) {
+      console.error(
+        "LOGIN ERROR:",
+        requestError.response?.data || requestError.message
+      );
 
       setError(
-        error.response?.data?.detail ||
-        error.response?.data?.message ||
-        "Invalid username or password. Please try again."
+        requestError.response?.data?.detail ||
+          requestError.response?.data?.message ||
+          "Identifiant ou mot de passe incorrect. Veuillez réessayer."
       );
     } finally {
       setLoading(false);
@@ -48,152 +73,92 @@ function Login({ onLogin }) {
   };
 
   return (
-    <div className="login-page">
-
-      {/* LEFT SIDE */}
-      <div className="login-left">
-
-        <div className="login-brand">
-          <div className="login-logo">🥗</div>
-          <span>Frig<span>Lab</span></span>
-        </div>
-
-        <div className="login-content">
-          <span className="login-tag">
-            SMART KITCHEN MANAGEMENT
-          </span>
-
-          <h1>
-            Your kitchen,<br />
-            <span>your creativity.</span>
-          </h1>
-
-          <p>
-            Manage your ingredients, discover delicious recipes
-            and make every meal count.
-          </p>
-
-          <div className="login-features">
-            <div className="login-feature">
-              <span>✓</span>
-              Organize your ingredients
-            </div>
-
-            <div className="login-feature">
-              <span>✓</span>
-              Discover personalized recipes
-            </div>
-
-            <div className="login-feature">
-              <span>✓</span>
-              Reduce food waste
-            </div>
+    <AuthLayout
+      tag="Cuisine intelligente"
+      headline={
+        <>
+          Votre cuisine,
+          <br />
+          <em>plus simple à gérer.</em>
+        </>
+      }
+      description="Gérez vos ingrédients, trouvez des recettes adaptées à votre inventaire et réduisez le gaspillage alimentaire."
+      features={FEATURES}
+      eyebrow="Content de vous revoir"
+      title="Connexion à votre compte"
+      subtitle="Saisissez vos identifiants pour retrouver votre cuisine."
+    >
+      <form className="auth-form" onSubmit={handleLogin}>
+        <div className="auth-field">
+          <label className="auth-label" htmlFor="login-username">
+            Identifiant
+          </label>
+          <div className="auth-control">
+            <IconUser size={17} />
+            <input
+              id="login-username"
+              name="username"
+              type="text"
+              placeholder="Votre identifiant"
+              autoComplete="username"
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              required
+              autoFocus
+            />
           </div>
         </div>
 
-        <div className="login-bottom-text">
-          © 2026 FrigLab. All rights reserved.
-        </div>
-
-      </div>
-
-      {/* RIGHT SIDE */}
-      <div className="login-right">
-
-        <div className="login-form-container">
-
-          <div className="login-mobile-brand">
-            🥗 FrigLab
-          </div>
-
-          <div className="login-heading">
-            <span className="welcome-label">
-              WELCOME BACK
-            </span>
-
-            <h2>Sign in to your account</h2>
-
-            <p>
-              Enter your credentials to access your kitchen.
-            </p>
-          </div>
-
-          <form onSubmit={handleLogin}>
-
-            <div className="login-input-group">
-              <label htmlFor="username">Username</label>
-
-              <div className="login-input-wrapper">
-                <span>♙</span>
-
-                <input
-                  id="username"
-                  type="text"
-                  placeholder="Enter your username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="login-input-group">
-              <label htmlFor="password">Password</label>
-
-              <div className="login-input-wrapper">
-                <span>♙</span>
-
-                <input
-                  id="password"
-                  type="password"
-                  placeholder="Enter your password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
-              </div>
-            </div>
-
-            {error && (
-              <div className="login-error">
-                ⚠ {error}
-              </div>
-            )}
-
+        <div className="auth-field">
+          <label className="auth-label" htmlFor="login-password">
+            Mot de passe
+          </label>
+          <div className="auth-control">
+            <IconLock size={17} />
+            <input
+              id="login-password"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              placeholder="Votre mot de passe"
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+            />
             <button
-              type="submit"
-              className="login-submit"
-              disabled={loading}
+              type="button"
+              className="auth-toggle"
+              onClick={() => setShowPassword((visible) => !visible)}
+              aria-label={
+                showPassword
+                  ? "Masquer le mot de passe"
+                  : "Afficher le mot de passe"
+              }
+              aria-pressed={showPassword}
             >
-              {loading ? "Signing in..." : "Sign In"}
-              {!loading && <span>→</span>}
+              {showPassword ? <IconEyeOff size={17} /> : <IconEye size={17} />}
             </button>
-
-          </form>
-
-          {/* REGISTER LINK */}
-          <div className="register-link">
-            Don't have an account?
-            <Link to="/register"> Create an account</Link>
           </div>
-
-          <div className="login-divider">
-            <span>YOUR SMART KITCHEN STARTS HERE</span>
-          </div>
-
-          <div className="login-security">
-            <span>🔒</span>
-            Your information is protected and secure.
-          </div>
-
         </div>
 
-      </div>
+        {error && (
+          <p className="auth-alert auth-alert--error" role="alert">
+            <IconAlert size={16} />
+            <span>{error}</span>
+          </p>
+        )}
 
-    </div>
+        <button type="submit" className="auth-submit" disabled={loading}>
+          {loading ? "Connexion…" : "Se connecter"}
+          {!loading && <IconArrowRight size={17} />}
+        </button>
+      </form>
+
+      <p className="auth-switch">
+        Pas encore de compte ? <Link to="/register">Créer un compte</Link>
+      </p>
+    </AuthLayout>
   );
 }
 
 export default Login;
-
-

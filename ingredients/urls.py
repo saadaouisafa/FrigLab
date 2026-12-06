@@ -2,6 +2,7 @@
 from django.urls import path
 
 from .views import (
+    DetectionEnginesView,
     IngredientDetectionView,
     ConfirmIngredientDetectionsView,
     IngredientListCreateView,
@@ -16,6 +17,13 @@ urlpatterns = [
         'detect/',
         IngredientDetectionView.as_view(),
         name='ingredient-detect'
+    ),
+
+    # Moteurs de detection disponibles
+    path(
+        'engines/',
+        DetectionEnginesView.as_view(),
+        name='detection-engines'
     ),
 
     # Confirm AI detections and save ingredients

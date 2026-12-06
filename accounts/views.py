@@ -3,18 +3,28 @@ from rest_framework import generics, status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.views import APIView
 from rest_framework.response import Response
+from rest_framework_simplejwt.views import TokenObtainPairView
 
 from .serializers import (
     RegisterSerializer,
+    LoginSerializer,
     ProfileSerializer,
     ChangePasswordSerializer,
-    DeleteAccountSerializer
+    DeleteAccountSerializer,
+    FoodProfileSerializer
 )
+from .models import FoodProfile
 
 
 class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
     permission_classes = [AllowAny]
+
+
+class LoginView(TokenObtainPairView):
+    """Connexion : renvoie les jetons JWT et l'utilisateur connecté."""
+
+    serializer_class = LoginSerializer
 
 
 class ProfileView(APIView):
@@ -81,6 +91,42 @@ class DeleteAccountView(APIView):
             return Response({
                 'message': 'Account deleted successfully.'
             })
+
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+
+class FoodProfileView(APIView):
+    """
+    Lecture et mise à jour du profil alimentaire (US-06).
+    Le profil est créé automatiquement au premier accès.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        profile, _ = FoodProfile.objects.get_or_create(
+            user=request.user
+        )
+
+        return Response(FoodProfileSerializer(profile).data)
+
+    def patch(self, request):
+        profile, _ = FoodProfile.objects.get_or_create(
+            user=request.user
+        )
+
+        serializer = FoodProfileSerializer(
+            profile,
+            data=request.data,
+            partial=True
+        )
+
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
 
         return Response(
             serializer.errors,
